@@ -114,14 +114,16 @@ export default function App() {
       const names = (models ?? []).map((m) => m.replace(/^models\//, ''))
       const alts = names.filter((m) => /^gemini-/.test(m) && !/(image|tts|live|audio|embed|robotics|computer|native|vision|aqa|customtools|deep-research)/.test(m) && m !== conn.model)
         .concat(['gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'].filter((m) => m !== conn.model))
-        .sort((a, b) => Number(/flash/.test(b)) - Number(/flash/.test(a)) || Number(/lite/.test(a)) - Number(/lite/.test(b))).filter((m, i, arr) => arr.indexOf(m) === i).slice(0, 6)
+        .sort((a, b) => Number(/flash/.test(b)) - Number(/flash/.test(a)) || Number(/lite/.test(a)) - Number(/lite/.test(b))).filter((m, i, arr) => arr.indexOf(m) === i && m !== 'gemini-flash-lite-latest' && m !== 'gemini-2.5-flash-lite').slice(0, 4)
+      alts.unshift(...['gemini-flash-lite-latest', 'gemini-2.5-flash-lite'].filter((m) => m !== conn.model)) // 가벼운 모델을 먼저
       let useConn = conn
       for (let t = 0; ; t++) {
         try { await streamChat(useConn, messages, (d) => { answer += d; patch(idx, { answer, stage: '생성' }) }, ctrl.signal); break }
         catch (e) {
-          if (!(e instanceof ApiError) || e.status !== 404 || answer || t >= alts.length || isLocal(conn.baseUrl)) throw e
+          if (!(e instanceof ApiError) || ![404, 429, 500, 502, 503, 504].includes(e.status ?? 0) || answer || t >= alts.length || isLocal(conn.baseUrl)) throw e
+          if (e.status !== 404) await new Promise((r) => setTimeout(r, 1500)) // 일시적 과부하는 잠깐 쉬고 다른 모델로
           useConn = { ...conn, model: alts[t] }
-          patch(idx, { stage: `생성 (모델 ${alts[t]}로 다시 시도)` })
+          patch(idx, { stage: `생성 (${conn.model} 혼잡·불가 → ${alts[t]}로 다시 시도)` })
         }
       }
       if (useConn !== conn) { setConn(useConn); localStorage.setItem('model', useConn.model) }
