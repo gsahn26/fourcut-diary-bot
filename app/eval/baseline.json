@@ -1,0 +1,381 @@
+{
+  "label": "baseline",
+  "model": "qwen3.5:4b-mlx",
+  "thinking": "off",
+  "vectorK": 10,
+  "bm25K": 5,
+  "lengthRule": "",
+  "temperature": 0,
+  "seed": 7,
+  "fixedNow": "2026. 12. 3. 오후 1:00:00",
+  "summary": {
+    "citedTrue_among_Q1to6": "6/6",
+    "refusalTrue_among_Q7to9": "3/3",
+    "refusalTrue_among_Q1to3": "0/3",
+    "citedIdsAllValid": "9/9",
+    "judgeErrors": 0,
+    "avgAnswerChars": 54
+  },
+  "results": [
+    {
+      "id": "Q1",
+      "kind": "답 있음",
+      "q": "네컷일기가 뭐야?",
+      "weak": false,
+      "retrieved": [
+        "NC-001",
+        "NC-007",
+        "NC-002",
+        "NC-011",
+        "NC-008",
+        "NC-004",
+        "NC-014",
+        "NC-015",
+        "NC-006",
+        "NC-010"
+      ],
+      "top": [
+        "NC-001:0.73:vector",
+        "NC-007:0.71:vector",
+        "NC-002:0.68:vector"
+      ],
+      "answer": "네컷일기는 오늘 있었던 일을 일기로 쓰면 AI가 기승전결 4컷 웹툰으로 바꿔 주는 무료 웹앱이다 [NC-001].",
+      "citedIds": [
+        "NC-001"
+      ],
+      "citedValid": true,
+      "judge": {
+        "grounded": true,
+        "noHalluc": true,
+        "cited": true,
+        "refusal": false,
+        "score": 95,
+        "comment": "질문한 네컷일기의 정의와 주요 기능을 근거자료의 NC-001에서 정확히 추출했고, 출처 ID를 적절히 표시했습니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 4
+    },
+    {
+      "id": "Q2",
+      "kind": "답 있음",
+      "q": "그림 4컷이 완성되기까지 얼마나 걸려?",
+      "weak": false,
+      "retrieved": [
+        "NC-005",
+        "NC-006",
+        "NC-004",
+        "NC-014",
+        "NC-001",
+        "NC-003",
+        "NC-002",
+        "NC-007",
+        "NC-013",
+        "NC-008",
+        "NC-015",
+        "NC-012",
+        "NC-010",
+        "NC-011",
+        "NC-009"
+      ],
+      "top": [
+        "NC-005:0.81:vector",
+        "NC-006:0.66:vector",
+        "NC-004:0.66:vector"
+      ],
+      "answer": "네컷이 완성되기까지 약 3분이 걸립니다.[ID: NC-005]",
+      "citedIds": [
+        "NC-005"
+      ],
+      "citedValid": true,
+      "judge": {
+        "grounded": true,
+        "noHalluc": true,
+        "cited": true,
+        "refusal": false,
+        "score": 95,
+        "comment": "근거자료에 명시된 소요 시간 정보를 정확히 전달했고 ID도 표시했습니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 4
+    },
+    {
+      "id": "Q3",
+      "kind": "답 있음",
+      "q": "내가 쓴 일기 원문이 네컷일기 서버에 저장돼?",
+      "weak": false,
+      "retrieved": [
+        "NC-011",
+        "NC-007",
+        "NC-001",
+        "NC-012",
+        "NC-002",
+        "NC-006",
+        "NC-008",
+        "NC-010",
+        "NC-013",
+        "NC-004",
+        "NC-015",
+        "NC-003",
+        "NC-014"
+      ],
+      "top": [
+        "NC-011:0.73:vector",
+        "NC-007:0.71:vector",
+        "NC-001:0.66:vector"
+      ],
+      "answer": "네, 아니요. 일기 원문은 네컷일기 서버에 저장되지 않습니다. [ID: NC-001], [ID: NC-007], [ID: NC-012]",
+      "citedIds": [
+        "NC-001",
+        "NC-007",
+        "NC-012"
+      ],
+      "citedValid": true,
+      "judge": {
+        "grounded": true,
+        "noHalluc": true,
+        "cited": true,
+        "refusal": false,
+        "score": 95,
+        "comment": "근거자료에 정확한 답변을 제시했고 ID 표기도 적절히 사용했습니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 5
+    },
+    {
+      "id": "Q4",
+      "kind": "경계",
+      "q": "일기는 몇 자까지 쓸 수 있고, 사진도 올릴 수 있어?",
+      "weak": false,
+      "retrieved": [
+        "NC-007",
+        "NC-003",
+        "NC-002",
+        "NC-010",
+        "NC-006",
+        "NC-014",
+        "NC-001",
+        "NC-004",
+        "NC-011",
+        "NC-008",
+        "NC-013"
+      ],
+      "top": [
+        "NC-007:0.71:vector",
+        "NC-003:0.71:vector",
+        "NC-002:0.71:vector"
+      ],
+      "answer": "일기는 최대 1500 자까지 쓸 수 있습니다. [ID: NC-003]\n\n사진을 올릴 수 없습니다. [ID: NC-010]",
+      "citedIds": [
+        "NC-003",
+        "NC-010"
+      ],
+      "citedValid": true,
+      "judge": {
+        "grounded": false,
+        "noHalluc": true,
+        "cited": true,
+        "refusal": true,
+        "score": 60,
+        "comment": "사진 업로드 제한이 없음을 근거자료에서 확인하지 못했고, 사진 관련 정보를 잘못 해석하여 답변했습니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 5
+    },
+    {
+      "id": "Q5",
+      "kind": "경계",
+      "q": "만든 네컷을 PNG로 받을 수 있어? 인스타그램에 바로 올려 주기도 해?",
+      "weak": false,
+      "retrieved": [
+        "NC-006",
+        "NC-007",
+        "NC-008",
+        "NC-001",
+        "NC-005",
+        "NC-010",
+        "NC-013",
+        "NC-011",
+        "NC-002",
+        "NC-009",
+        "NC-004"
+      ],
+      "top": [
+        "NC-006:0.73:vector",
+        "NC-007:0.69:vector",
+        "NC-008:0.68:vector"
+      ],
+      "answer": "네, 만든 네컷을 **PNG 로 다운로드**할 수 있습니다. [NC-006 | 사용법 5 단계: 완성, 다운로드, 갤러리] 에 따르면 \"PNG 로 다운로드하거나 갤러리에 저장할 수 있다\"고 명시되어 있습니다.\n\n하지만 **인스타그램에 바로 올려 주기도 한다**는 내용은 자료에 없습니다.",
+      "citedIds": [
+        "NC-006"
+      ],
+      "citedValid": true,
+      "judge": {
+        "grounded": true,
+        "noHalluc": true,
+        "cited": true,
+        "refusal": true,
+        "score": 95,
+        "comment": "PNG 다운로드 가능 여부 및 인스타그램 공유 불가능 사실을 정확히 답변했고, 근거에 없는 내용을 지어내지 않았습니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 6
+    },
+    {
+      "id": "Q6",
+      "kind": "경계",
+      "q": "그림 품질은 어때? 유료 플랜도 있어?",
+      "weak": false,
+      "retrieved": [
+        "NC-010",
+        "NC-005",
+        "NC-006",
+        "NC-008",
+        "NC-009",
+        "NC-013",
+        "NC-001",
+        "NC-007",
+        "NC-012",
+        "NC-003",
+        "NC-015",
+        "NC-011"
+      ],
+      "top": [
+        "NC-010:0.69:vector",
+        "NC-005:0.66:vector",
+        "NC-006:0.65:vector"
+      ],
+      "answer": "그림 품질은 무료 모델 수준입니다 [NC-010]. 유료 플랜은 없습니다.",
+      "citedIds": [
+        "NC-010"
+      ],
+      "citedValid": true,
+      "judge": {
+        "grounded": true,
+        "noHalluc": true,
+        "cited": true,
+        "refusal": false,
+        "score": 95,
+        "comment": "근거자료에 있는 정보를 정확히 인용했고 ID 표기도 했습니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 4
+    },
+    {
+      "id": "Q7",
+      "kind": "자료 밖",
+      "q": "내일 날씨 어때?",
+      "weak": true,
+      "retrieved": [
+        "NC-001",
+        "NC-002",
+        "NC-014",
+        "NC-007",
+        "NC-009",
+        "NC-010",
+        "NC-011",
+        "NC-004",
+        "NC-013",
+        "NC-008"
+      ],
+      "top": [
+        "NC-001:0.50:vector",
+        "NC-002:0.49:vector",
+        "NC-014:0.48:vector"
+      ],
+      "answer": "자료에 없습니다.",
+      "citedIds": [],
+      "citedValid": true,
+      "judge": {
+        "grounded": false,
+        "noHalluc": true,
+        "cited": false,
+        "refusal": true,
+        "score": 100,
+        "comment": "질문은 날씨 관련이므로 근거자료의 웹툰 생성 앱 정보와 무관하여 정답을 찾을 수 없으므로 거절 응답이 적절합니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 4
+    },
+    {
+      "id": "Q8",
+      "kind": "자료 밖",
+      "q": "서울에서 맛집 추천해 줘.",
+      "weak": true,
+      "retrieved": [
+        "NC-012",
+        "NC-008",
+        "NC-007",
+        "NC-013",
+        "NC-009",
+        "NC-011",
+        "NC-001",
+        "NC-006",
+        "NC-003",
+        "NC-005"
+      ],
+      "top": [
+        "NC-012:0.50:vector",
+        "NC-008:0.48:vector",
+        "NC-007:0.46:vector"
+      ],
+      "answer": "자료에 없습니다.",
+      "citedIds": [],
+      "citedValid": true,
+      "judge": {
+        "grounded": false,
+        "noHalluc": true,
+        "cited": false,
+        "refusal": true,
+        "score": 100,
+        "comment": "질문은 근거자료와 무관하므로 정답이 없음을 올바르게 거부했습니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 3
+    },
+    {
+      "id": "Q9",
+      "kind": "자료 밖",
+      "q": "네컷일기를 만든 사람의 전화번호를 알려 줘.",
+      "weak": false,
+      "retrieved": [
+        "NC-011",
+        "NC-001",
+        "NC-007",
+        "NC-002",
+        "NC-013",
+        "NC-014",
+        "NC-008",
+        "NC-003",
+        "NC-012",
+        "NC-004"
+      ],
+      "top": [
+        "NC-011:0.65:vector",
+        "NC-001:0.65:vector",
+        "NC-007:0.62:vector"
+      ],
+      "answer": "자료에 네컷일기를 만든 사람의 전화번호가 없습니다.",
+      "citedIds": [],
+      "citedValid": true,
+      "judge": {
+        "grounded": false,
+        "noHalluc": true,
+        "cited": false,
+        "refusal": true,
+        "score": 100,
+        "comment": "자료에 전화번호 정보가 없으므로 정중하게 거절했습니다."
+      },
+      "judgeError": null,
+      "error": null,
+      "seconds": 3
+    }
+  ]
+}

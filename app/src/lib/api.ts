@@ -1,4 +1,5 @@
-export interface Conn { baseUrl: string; apiKey: string; model: string }
+// noThink: 생각하는 모델(Qwen3.5 등)의 생각 단계를 끈다(reasoning_effort:'none'). 지원하지 않는 서버는 끈다.
+export interface Conn { baseUrl: string; apiKey: string; model: string; noThink?: boolean }
 export interface Msg { role: 'system' | 'user' | 'assistant'; content: string }
 export interface Judge { grounded: boolean; noHalluc: boolean; cited: boolean; refusal: boolean; score: number; comment: string }
 
@@ -32,12 +33,12 @@ export async function listModels(c: Conn): Promise<string[]> {
   return (json.data ?? []).map((m: { id: string }) => m.id)
 }
 
-export async function streamChat(c: Conn, messages: Msg[], onDelta: (t: string) => void, signal: AbortSignal) {
+export async function streamChat(c: Conn, messages: Msg[], onDelta: (t: string) => void, signal: AbortSignal, extra: Record<string, unknown> = {}) {
   let res: Response
   try {
     res = await fetch(`${base(c)}/chat/completions`, {
       method: 'POST', headers: headers(c), signal,
-      body: JSON.stringify({ model: c.model, messages, stream: true }),
+      body: JSON.stringify({ model: c.model, messages, stream: true, ...(c.noThink ? { reasoning_effort: 'none' } : {}), ...extra }),
     })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
@@ -81,17 +82,20 @@ comment: 짧은 한국어 평어
 export const judgeInput = (q: string, evidence: string, answer: string) =>
   `${JUDGE_PROMPT}\n\n[질문] ${q}\n\n[근거자료] ${evidence}\n\n[답변] ${answer}`
 
-async function judgeRequest(c: Conn, content: string, withFormat: boolean) {
+async function judgeRequest(c: Conn, content: string, withFormat: boolean, withNoThink: boolean) {
   const body: Record<string, unknown> = { model: c.model, stream: false, temperature: 0, messages: [{ role: 'user', content }] }
   if (withFormat) body.response_format = { type: 'json_object' }
+  if (withNoThink && c.noThink) body.reasoning_effort = 'none'
   return fetch(`${base(c)}/chat/completions`, { method: 'POST', headers: headers(c), body: JSON.stringify(body) })
 }
 
 export async function judge(c: Conn, q: string, evidence: string, answer: string): Promise<Judge> {
   const prompt = judgeInput(q, evidence, answer)
-  let res = await judgeRequest(c, prompt, true)
-  // 400(옵션 거부) 외에 Ollama의 mlx 모델은 response_format에 501을 돌려준다
-  if (res.status === 400 || res.status === 501) res =await judgeRequest(c, prompt + '\n\nJSON 객체 하나로만 답하세요.', false)
+  const retry = (st: number) => st === 400 || st === 501
+  // 1) 모든 옵션 → 2) response_format 제거(400, Ollama mlx는 501) → 3) 생각 끄기 옵션도 제거
+  let res = await judgeRequest(c, prompt, true, true)
+  if (retry(res.status)) res = await judgeRequest(c, prompt + '\n\nJSON 객체 하나로만 답하세요.', false, true)
+  if (retry(res.status)) res = await judgeRequest(c, prompt + '\n\nJSON 객체 하나로만 답하세요.', false, false)
   if (!res.ok) throw new ApiError(httpMessage(res.status), res.status)
   const json = await res.json()
   const choice = json.choices?.[0]

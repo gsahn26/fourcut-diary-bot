@@ -14,3 +14,11 @@ input { padding: 6px; font-size: 14px; }
 .badge { background: #f6f6f6; border-radius: 6px; padding: 6px 10px; margin-top: 8px; }
 pre { white-space: pre-wrap; font-size: 12px; }
 @media (prefers-color-scheme: dark) { .ask { background: #16171d; } .chip { background: #223; color: #9bb4ff; } .badge { background: #222; } }
+
+.verify { border-top: 1px dashed #ccc; margin-top: 10px; padding-top: 6px; font-size: 14px; }
+.verify p { margin: 4px 0; }
+.verify button { margin-right: 4px; cursor: pointer; }
+.verify button.on { background: #1a3d9c; color: #fff; }
+.star { background: none; border: none; font-size: 18px; color: #bbb; padding: 0 1px; }
+.star.on { color: #f5a623; background: none; }
+label.inline { flex-direction: row; align-items: center; gap: 4px; }
