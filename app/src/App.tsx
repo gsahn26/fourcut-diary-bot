@@ -4,6 +4,7 @@ import { ApiError, judge, listModels, streamChat, type Conn, type Judge } from '
 import { getEmbedder, QUERY_PREFIX } from './lib/embed-browser'
 import { hybridSearch } from './lib/search.js'
 import { buildMessages, chunkLine } from './lib/prompt.js'
+import { Rich } from './lib/Rich'
 
 interface Chunk { id: string; text: string; url: string; section: string; vector: number[] }
 interface Hit { chunk: Chunk; score: number; method: 'vector' | 'bm25' }
@@ -198,7 +199,7 @@ export default function App() {
                       </div>
                     )}
                     {t.weak && <div className="note warnnote">⚠ 근거가 약해요(검색 1위 유사도 0.55 미만). 짧게 답하니 출처를 꼭 확인하세요.</div>}
-                    <div className={`bubble bot ${!t.done ? 'streaming' : ''}`}>{t.answer || (t.done ? '(답변 없음)' : '답변을 준비하고 있어요…')}</div>
+                    <div className={`bubble bot ${!t.done ? 'streaming' : ''}`}>{t.answer ? <Rich text={t.answer} hits={t.hits} /> : (t.done ? '(답변 없음)' : '답변을 준비하고 있어요…')}</div>
                     {t.error && <div className="note badnote">{t.error} (표시된 답변은 유지돼요)</div>}
 
                     {t.hits.length > 0 && (
