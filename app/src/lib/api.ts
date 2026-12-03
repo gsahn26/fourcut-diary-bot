@@ -18,6 +18,8 @@ const base = (c: Conn) => c.baseUrl.replace(/\/+$/, '')
 
 // https 페이지에서 http 주소로 보내면 사파리 등은 '혼합 콘텐츠'로 막는다(크롬은 localhost만 예외로 허용)
 export function connectFailMessage(c: Conn): string {
+  const remoteLocal = typeof location !== 'undefined' && /localhost|127\.0\.0\.1/.test(c.baseUrl) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+  if (remoteLocal) return '연결 실패: localhost는 지금 쓰는 컴퓨터를 뜻합니다. 이 컴퓨터에 Ollama가 없다면, 공유받은 https 주소(예: https://….ngrok-free.dev/v1)와 키를 입력하세요.'
   const mixed = typeof location !== 'undefined' && location.protocol === 'https:' && /^http:\/\//i.test(c.baseUrl)
   return mixed
     ? '연결 실패: https 페이지에서 http 주소(' + c.baseUrl + ')로는 사파리 등 일부 브라우저가 접속을 막습니다. 크롬을 쓰거나, https 터널 주소(예: https://….ngrok-free.dev/v1)를 입력하세요.'

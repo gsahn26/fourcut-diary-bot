@@ -33,9 +33,10 @@ function saveFeedback(t: Turn) {
 
 export default function App() {
   const [conn, setConn] = useState<Conn>({
-    baseUrl: localStorage.getItem('baseUrl') ?? 'http://localhost:11434/v1',
+    // 공유 링크의 ?base=https://…/v1 (키는 링크에 넣지 않는다) > 저장된 값 > 기본값
+    baseUrl: new URLSearchParams(location.search).get('base') ?? localStorage.getItem('baseUrl') ?? 'http://localhost:11434/v1',
     apiKey: '',
-    model: localStorage.getItem('model') ?? 'qwen3.5:4b-mlx',
+    model: new URLSearchParams(location.search).get('model') ?? localStorage.getItem('model') ?? 'qwen3.5:4b-mlx',
     noThink: localStorage.getItem('noThink') !== '0',
   })
   const [models, setModels] = useState<string[] | null>(null)
@@ -113,6 +114,9 @@ export default function App() {
         <p className="muted">첫 질문에서 임베딩 모델(약 200MB)을 내려받습니다.</p>
       </section>
 
+      {/localhost|127\.0\.0\.1/.test(conn.baseUrl) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (
+        <p className="muted">※ 주소가 localhost이면 <b>지금 쓰는 컴퓨터</b>의 Ollama에 접속합니다. 다른 사람이 공유한 챗봇을 쓰는 경우에는 공유받은 <b>https 주소</b>와 키를 입력하세요.</p>
+      )}
       <section className="conn">
         <label>주소(/v1까지)<input value={conn.baseUrl} onChange={(e) => setConn({ ...conn, baseUrl: e.target.value })} /></label>
         <label>키(저장 안 됨)<input type="password" placeholder="local" value={conn.apiKey} onChange={(e) => setConn({ ...conn, apiKey: e.target.value })} /></label>

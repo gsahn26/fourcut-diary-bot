@@ -27,7 +27,9 @@ Qwen3.5는 먼저 "생각"하고 답해서 느리거나 본문이 비는 경우�
 PROXY_KEY=<공유 키> node tools/ollama-proxy.mjs     # 127.0.0.1:11435
 ngrok http 11435
 ```
-팀원은 크롬으로 사이트를 열고 주소에 `https://<ngrok 주소>/v1`, 키에 공유 키를 넣습니다. ngrok에 Ollama를 바로 연결하면 안내 페이지와 CORS 때문에 브라우저에서 막혀서 중계 서버를 둡니다.
+팀원은 아래 링크를 열면 주소가 미리 채워져 있습니다(키는 링크에 넣지 않으니 따로 전달하세요).
+`https://fourcut-diary-bot.vercel.app/?base=https://<ngrok 주소>/v1`
+링크 없이 직접 쓸 때는 주소에 `https://<ngrok 주소>/v1`, 키에 공유 키를 넣습니다. 기본 주소 `http://localhost:11434/v1`은 **팀원 자신의 컴퓨터**를 가리키므로 바꿔 넣지 않으면 연결되지 않습니다. ngrok에 Ollama를 바로 연결하면 안내 페이지와 CORS 때문에 브라우저에서 막혀서 중계 서버를 둡니다.
 중계 서버는 `GET /v1/models`, `POST /v1/chat/completions`만 통과시키고 공유 키를 검사합니다. 테스트가 끝나면 ngrok과 중계 서버를 종료하세요.
 
 ## 구조
