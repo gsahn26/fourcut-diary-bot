@@ -26,8 +26,9 @@ export function connectFailMessage(c: Conn): string {
     : '연결 실패: 서버가 꺼져 있거나 CORS(OLLAMA_ORIGINS) 설정을 확인하세요.'
 }
 
-export function httpMessage(status: number): string {
-  if (status === 401) return '401: 인증 실패. 키를 확인하세요.'
+export function httpMessage(status: number, c?: Conn): string {
+  if (status === 401 && c && !c.apiKey) return '401: 키 칸이 비어 있어요. 공유받은 키를 입력하거나, 키가 들어 있는 전체 링크(…#key=…)로 다시 여세요.'
+  if (status === 401) return '401: 인증 실패. 키가 맞는지(앞뒤 공백 없이) 확인하세요.'
   if (status === 404) return '404: 주소 경로(/v1) 또는 모델명을 확인하세요.'
   if (status === 429) return '429: 요청이 너무 많습니다. 잠시 후 다시 시도하세요.'
   if (status >= 500) return `${status}: 서버 오류. 잠시 후 다시 시도하세요.`
@@ -38,7 +39,7 @@ export async function listModels(c: Conn): Promise<string[]> {
   let res: Response
   try { res = await fetch(`${base(c)}/models`, { headers: headers(c) }) }
   catch { throw new ApiError(connectFailMessage(c)) }
-  if (!res.ok) throw new ApiError(httpMessage(res.status), res.status)
+  if (!res.ok) throw new ApiError(httpMessage(res.status, c), res.status)
   const json = await res.json()
   return (json.data ?? []).map((m: { id: string }) => m.id)
 }
@@ -54,7 +55,7 @@ export async function streamChat(c: Conn, messages: Msg[], onDelta: (t: string) 
     if ((e as Error).name === 'AbortError') throw e
     throw new ApiError(connectFailMessage(c))
   }
-  if (!res.ok || !res.body) throw new ApiError(httpMessage(res.status), res.status)
+  if (!res.ok || !res.body) throw new ApiError(httpMessage(res.status, c), res.status)
   const reader = res.body.getReader()
   const dec = new TextDecoder()
   let buf = ''
@@ -106,7 +107,7 @@ export async function judge(c: Conn, q: string, evidence: string, answer: string
   let res = await judgeRequest(c, prompt, true, true)
   if (retry(res.status)) res = await judgeRequest(c, prompt + '\n\nJSON 객체 하나로만 답하세요.', false, true)
   if (retry(res.status)) res = await judgeRequest(c, prompt + '\n\nJSON 객체 하나로만 답하세요.', false, false)
-  if (!res.ok) throw new ApiError(httpMessage(res.status), res.status)
+  if (!res.ok) throw new ApiError(httpMessage(res.status, c), res.status)
   const json = await res.json()
   const choice = json.choices?.[0]
   if (choice?.finish_reason !== 'stop') throw new ApiError(`판정 중단: finish_reason=${choice?.finish_reason}`)
