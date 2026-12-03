@@ -6,7 +6,7 @@ const INLINE_SRC = [
     String.raw`\*\*([^*]+?)\*\*`, // 2: 굵게
     String.raw`__([^_]+?)__`, // 3: 굵게(밑줄)
     "`([^`]+)`", // 4: 코드
-    String.raw`(https?:\/\/[^\s()\]]+)`, // 5: 주소
+    String.raw`(https?:\/\/[A-Za-z0-9\-._~:\/?#@!$&+,;=%]+)`, // 5: 주소(ASCII만. 한글이 바로 붙어도 주소에 끼지 않게)
     String.raw`\*([^*\s][^*]*?)\*`, // 6: 기울임
 ].join("|");
 
@@ -24,7 +24,10 @@ export function parseInline(text) {
     else if (m[5]) {
       const url = m[5].replace(/[.,;:!?]+$/, "");
       out.push({ t: "link", v: url });
-      last = m.index + url.length; re.lastIndex = last; continue;
+      last = m.index + url.length; re.lastIndex = last;
+      // 주소 바로 뒤에 한글이 붙어 있으면 공백을 하나 넣는다. 복사해 메신저에 붙여도 주소가 한글까지 이어지지 않는다
+      if (/[가-힣]/.test(text[last] ?? "")) out.push({ t: "text", v: " " });
+      continue;
     } else if (m[6]) out.push({ t: "em", c: parseInline(m[6]) });
     last = m.index + m[0].length;
   }
