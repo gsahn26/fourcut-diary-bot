@@ -34,7 +34,7 @@ function saveFeedback(t: Turn) {
 
 // 공유 링크의 #key=… 는 서버로 전송되지 않는다. 읽은 즉시 주소창에서 지우고 이 탭(sessionStorage)에만 둔다.
 const PRESETS = [
-  { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', noThink: false, keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
+  { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite', noThink: false, keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
   { name: 'OpenAI (API 키)', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', noThink: false, keyHint: 'OpenAI 키(sk-…)' },
   { name: 'Ollama (내 컴퓨터)', baseUrl: 'http://localhost:11434/v1', model: 'qwen3.5:4b-mlx', noThink: true, keyHint: '비워 두면 local' },
 ]
@@ -122,7 +122,7 @@ export default function App() {
       if (err.name === 'AbortError') patch(idx, { stage: '중지됨', done: true })
       else {
         patch(idx, { error: err.message, stage: '오류', done: true })
-        if (err instanceof ApiError) setBanner(err.message)
+        if (err instanceof ApiError) setBanner(err.status === 404 ? `404: 모델 '${conn.model}'을(를) 쓸 수 없습니다. ⚙ 설정의 모델명 칸을 눌러 목록에서 다른 모델(예: gemini-…-flash)을 고르세요.` : err.message)
       }
     } finally { setBusy(false); abortRef.current = null }
   }
@@ -168,8 +168,9 @@ export default function App() {
             <div className="fields">
               <label>주소 <small>(/v1까지)</small><input value={conn.baseUrl} onChange={(e) => setConn({ ...conn, baseUrl: e.target.value })} /></label>
               <label>키 <small>(탭을 닫으면 지워짐)</small><input type="password" placeholder="API 키" value={conn.apiKey} onChange={(e) => setConn({ ...conn, apiKey: e.target.value })} /></label>
-              <label>모델명<input value={conn.model} onChange={(e) => setConn({ ...conn, model: e.target.value })} /></label>
+              <label>모델명<input list="model-list" value={conn.model} onChange={(e) => setConn({ ...conn, model: e.target.value })} /></label>
             </div>
+            <datalist id="model-list">{(models ?? []).map((m) => m.replace(/^models\//, '')).filter((m) => /^gemini-/.test(m) || !/^models\//.test(m)).map((m) => <option key={m} value={m} />)}</datalist>
             <label className="check"><input type="checkbox" checked={!!conn.noThink} onChange={(e) => setConn({ ...conn, noThink: e.target.checked })} /> 생각 끄기 <small>(Qwen3.5·Ollama 권장 · 지원하지 않는 서버는 해제)</small></label>
             <div className="row">
               <button className="btn primary" onClick={check}>연결 확인 / 재시도</button>
