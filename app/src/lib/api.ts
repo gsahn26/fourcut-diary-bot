@@ -1,0 +1,104 @@
+export interface Conn { baseUrl: string; apiKey: string; model: string }
+export interface Msg { role: 'system' | 'user' | 'assistant'; content: string }
+export interface Judge { grounded: boolean; noHalluc: boolean; cited: boolean; refusal: boolean; score: number; comment: string }
+
+export class ApiError extends Error {
+  status?: number
+  constructor(message: string, status?: number) { super(message); this.status = status }
+}
+
+const headers = (c: Conn) => ({
+  Authorization: `Bearer ${c.apiKey || 'local'}`,
+  'Content-Type': 'application/json',
+  'ngrok-skip-browser-warning': '1',
+})
+const base = (c: Conn) => c.baseUrl.replace(/\/+$/, '')
+
+export function httpMessage(status: number): string {
+  if (status === 401) return '401: 인증 실패. 키를 확인하세요.'
+  if (status === 404) return '404: 주소 경로(/v1) 또는 모델명을 확인하세요.'
+  if (status === 429) return '429: 요청이 너무 많습니다. 잠시 후 다시 시도하세요.'
+  if (status >= 500) return `${status}: 서버 오류. 잠시 후 다시 시도하세요.`
+  return `HTTP ${status}`
+}
+
+export async function listModels(c: Conn): Promise<string[]> {
+  let res: Response
+  try { res = await fetch(`${base(c)}/models`, { headers: headers(c) }) }
+  catch { throw new ApiError('연결 실패: 서버가 꺼져 있거나 CORS(OLLAMA_ORIGINS)·https 설정을 확인하세요.') }
+  if (!res.ok) throw new ApiError(httpMessage(res.status), res.status)
+  const json = await res.json()
+  return (json.data ?? []).map((m: { id: string }) => m.id)
+}
+
+export async function streamChat(c: Conn, messages: Msg[], onDelta: (t: string) => void, signal: AbortSignal) {
+  let res: Response
+  try {
+    res = await fetch(`${base(c)}/chat/completions`, {
+      method: 'POST', headers: headers(c), signal,
+      body: JSON.stringify({ model: c.model, messages, stream: true }),
+    })
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e
+    throw new ApiError('연결 실패: 서버가 꺼져 있거나 CORS 설정을 확인하세요.')
+  }
+  if (!res.ok || !res.body) throw new ApiError(httpMessage(res.status), res.status)
+  const reader = res.body.getReader()
+  const dec = new TextDecoder()
+  let buf = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) throw new ApiError('응답이 중단되었습니다.')
+    buf += dec.decode(value, { stream: true })
+    let nl: number
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl).trim()
+      buf = buf.slice(nl + 1)
+      if (!line.startsWith('data:')) continue
+      const payload = line.slice(5).trim()
+      if (payload === '[DONE]') return
+      let j
+      try { j = JSON.parse(payload) } catch { continue }
+      if (j.error) throw new ApiError(`서버 오류: ${j.error.message ?? JSON.stringify(j.error)}`)
+      const t = j.choices?.[0]?.delta?.content
+      if (typeof t === 'string') onDelta(t)
+    }
+  }
+}
+
+const JUDGE_PROMPT = `당신은 RAG 챗봇 답변의 평가자입니다. 아래 [질문], [근거자료], [답변]을 읽고 다음 기준으로 JSON만 출력합니다.
+grounded: 답변 내용이 근거자료에서 나왔는가 (true 또는 false)
+noHalluc: 근거에 없는 사실을 지어내지 않았는가 (true 또는 false)
+cited: 답변에 [ID] 표시가 있는가 (true 또는 false)
+refusal: 근거자료에 답이 없어 답을 찾을 수 없다고 응답했으면 true, 그 외에는 false
+score: grounded, noHalluc, cited를 반영한 0~100 사이 정수
+comment: 짧은 한국어 평어
+
+출력 예시:
+{"grounded":true,"noHalluc":true,"cited":true,"refusal":false,"score":90,"comment":"자료에 있는 일정으로 답했고 ID를 표시했습니다."}`
+
+export const judgeInput = (q: string, evidence: string, answer: string) =>
+  `${JUDGE_PROMPT}\n\n[질문] ${q}\n\n[근거자료] ${evidence}\n\n[답변] ${answer}`
+
+async function judgeRequest(c: Conn, content: string, withFormat: boolean) {
+  const body: Record<string, unknown> = { model: c.model, stream: false, temperature: 0, messages: [{ role: 'user', content }] }
+  if (withFormat) body.response_format = { type: 'json_object' }
+  return fetch(`${base(c)}/chat/completions`, { method: 'POST', headers: headers(c), body: JSON.stringify(body) })
+}
+
+export async function judge(c: Conn, q: string, evidence: string, answer: string): Promise<Judge> {
+  const prompt = judgeInput(q, evidence, answer)
+  let res = await judgeRequest(c, prompt, true)
+  // 400(옵션 거부) 외에 Ollama의 mlx 모델은 response_format에 501을 돌려준다
+  if (res.status === 400 || res.status === 501) res =await judgeRequest(c, prompt + '\n\nJSON 객체 하나로만 답하세요.', false)
+  if (!res.ok) throw new ApiError(httpMessage(res.status), res.status)
+  const json = await res.json()
+  const choice = json.choices?.[0]
+  if (choice?.finish_reason !== 'stop') throw new ApiError(`판정 중단: finish_reason=${choice?.finish_reason}`)
+  let j
+  try { j = JSON.parse(choice.message.content) } catch { throw new ApiError('판정 JSON을 읽을 수 없습니다.') }
+  const bools = ['grounded', 'noHalluc', 'cited', 'refusal'] as const
+  if (bools.some((k) => typeof j[k] !== 'boolean') || !Number.isInteger(j.score) || j.score < 0 || j.score > 100 || typeof j.comment !== 'string')
+    throw new ApiError('판정 JSON 형식이 올바르지 않습니다.')
+  return j as Judge
+}

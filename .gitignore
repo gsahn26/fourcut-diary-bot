@@ -1,0 +1,7 @@
+node_modules
+dist
+.model-cache
+.env*
+*.local
+.DS_Store
+app/public/question-vector.json
