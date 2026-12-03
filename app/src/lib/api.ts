@@ -16,6 +16,14 @@ const headers = (c: Conn): Record<string, string> => ({
 })
 const base = (c: Conn) => c.baseUrl.replace(/\/+$/, '')
 
+// https 페이지에서 http 주소로 보내면 사파리 등은 '혼합 콘텐츠'로 막는다(크롬은 localhost만 예외로 허용)
+export function connectFailMessage(c: Conn): string {
+  const mixed = typeof location !== 'undefined' && location.protocol === 'https:' && /^http:\/\//i.test(c.baseUrl)
+  return mixed
+    ? '연결 실패: https 페이지에서 http 주소(' + c.baseUrl + ')로는 사파리 등 일부 브라우저가 접속을 막습니다. 크롬을 쓰거나, https 터널 주소(예: https://….ngrok-free.dev/v1)를 입력하세요.'
+    : '연결 실패: 서버가 꺼져 있거나 CORS(OLLAMA_ORIGINS) 설정을 확인하세요.'
+}
+
 export function httpMessage(status: number): string {
   if (status === 401) return '401: 인증 실패. 키를 확인하세요.'
   if (status === 404) return '404: 주소 경로(/v1) 또는 모델명을 확인하세요.'
@@ -27,7 +35,7 @@ export function httpMessage(status: number): string {
 export async function listModels(c: Conn): Promise<string[]> {
   let res: Response
   try { res = await fetch(`${base(c)}/models`, { headers: headers(c) }) }
-  catch { throw new ApiError('연결 실패: 서버가 꺼져 있거나 CORS(OLLAMA_ORIGINS)·https 설정을 확인하세요.') }
+  catch { throw new ApiError(connectFailMessage(c)) }
   if (!res.ok) throw new ApiError(httpMessage(res.status), res.status)
   const json = await res.json()
   return (json.data ?? []).map((m: { id: string }) => m.id)
@@ -42,7 +50,7 @@ export async function streamChat(c: Conn, messages: Msg[], onDelta: (t: string) 
     })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
-    throw new ApiError('연결 실패: 서버가 꺼져 있거나 CORS 설정을 확인하세요.')
+    throw new ApiError(connectFailMessage(c))
   }
   if (!res.ok || !res.body) throw new ApiError(httpMessage(res.status), res.status)
   const reader = res.body.getReader()
