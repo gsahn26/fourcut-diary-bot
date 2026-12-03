@@ -12,7 +12,7 @@
 답변 생성과 자동 판정에는 OpenAI 호환 API가 필요합니다. 임베딩과 검색은 브라우저에서 하므로 서버가 필요 없고, **내 컴퓨터를 켜 둘 필요가 없어 24시간 동작합니다.**
 
 1. [Google AI Studio](https://aistudio.google.com/apikey)에서 Gemini API 키를 무료로 받습니다.
-2. 배포 주소를 열고 **연결 설정 → 서비스 선택**에서 `Gemini (API 키)`를 고릅니다(주소 `https://generativelanguage.googleapis.com/v1beta/openai`, 모델 `gemini-flash-latest`가 채워집니다). `OpenRouter (무료 모델)`(카드 없이 [무료 키](https://openrouter.ai/keys), 모델 `openrouter/free`)와 `OpenAI (API 키)`(OpenAI는 선불 충전 필요, 무료 아님)도 같은 방식입니다.
+2. 배포 주소를 열고 **연결 설정 → 서비스 선택**에서 `Gemini (API 키)`를 고릅니다(주소 `https://generativelanguage.googleapis.com/v1beta/openai`, 모델 `gemini-flash-latest`가 채워집니다). `OpenRouter (무료 모델)`(카드 없이 [무료 키](https://openrouter.ai/keys), 모델 `openrouter/free`)도 같은 방식입니다(둘 다 무료).
 3. 키 칸에 본인 키를 붙여 넣고 **연결 확인**을 누릅니다. 키는 이 탭에만 두고(탭을 닫으면 삭제) 선택한 서비스로만 전송합니다. 저장소와 링크에는 키가 없습니다.
 4. 첫 질문에서 임베딩 모델(약 200MB)을 내려받습니다. 이후에는 캐시를 씁니다. 사파리·크롬 모두 동작합니다.
 

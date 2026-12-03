@@ -36,7 +36,6 @@ function saveFeedback(t: Turn) {
 const PRESETS = [
   { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest', noThink: false, keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
   { name: 'OpenRouter (무료 모델)', baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/free', noThink: false, keyHint: 'openrouter.ai/keys에서 무료 키(sk-or-…, 카드 불필요). 모델 openrouter/free는 무료 모델 중 하나로 자동 연결' },
-  { name: 'OpenAI (API 키)', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', noThink: false, keyHint: 'OpenAI 키(sk-…)' },
   { name: 'Ollama (내 컴퓨터)', baseUrl: 'http://localhost:11434/v1', model: 'qwen3.5:4b-mlx', noThink: true, keyHint: '비워 두면 local' },
 ]
 
