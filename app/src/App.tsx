@@ -31,11 +31,22 @@ function saveFeedback(t: Turn) {
   localStorage.setItem('feedback', JSON.stringify(all))
 }
 
+// 공유 링크의 #key=… 는 서버로 전송되지 않는다. 읽은 즉시 주소창에서 지우고 이 탭(sessionStorage)에만 둔다.
+function initialKey(): string {
+  const fromHash = new URLSearchParams(location.hash.replace(/^#/, '')).get('key')
+  if (fromHash) {
+    sessionStorage.setItem('apiKey', fromHash)
+    history.replaceState(null, '', location.pathname + location.search)
+    return fromHash
+  }
+  return sessionStorage.getItem('apiKey') ?? ''
+}
+
 export default function App() {
   const [conn, setConn] = useState<Conn>({
     // 공유 링크의 ?base=https://…/v1 (키는 링크에 넣지 않는다) > 저장된 값 > 기본값
     baseUrl: new URLSearchParams(location.search).get('base') ?? localStorage.getItem('baseUrl') ?? 'http://localhost:11434/v1',
-    apiKey: '',
+    apiKey: initialKey(),
     model: new URLSearchParams(location.search).get('model') ?? localStorage.getItem('model') ?? 'qwen3.5:4b-mlx',
     noThink: localStorage.getItem('noThink') !== '0',
   })
@@ -119,7 +130,7 @@ export default function App() {
       )}
       <section className="conn">
         <label>주소(/v1까지)<input value={conn.baseUrl} onChange={(e) => setConn({ ...conn, baseUrl: e.target.value })} /></label>
-        <label>키(저장 안 됨)<input type="password" placeholder="local" value={conn.apiKey} onChange={(e) => setConn({ ...conn, apiKey: e.target.value })} /></label>
+        <label>키(탭을 닫으면 지워짐)<input type="password" placeholder="local" value={conn.apiKey} onChange={(e) => setConn({ ...conn, apiKey: e.target.value })} /></label>
         <label>모델명<input value={conn.model} onChange={(e) => setConn({ ...conn, model: e.target.value })} /></label>
         <label className="inline"><input type="checkbox" checked={!!conn.noThink} onChange={(e) => setConn({ ...conn, noThink: e.target.checked })} /> 생각 끄기(Qwen3.5·Ollama 권장, 지원 안 하는 서버는 해제)</label>
         <button onClick={check}>연결 확인 / 재시도</button>
