@@ -8,8 +8,18 @@
 - 기획 문서: [PRD.md](PRD.md)
 - 근거 자료 원문: https://github.com/gsahn26/comic-diary
 
-## 처음 쓰는 방법 (로컬 Ollama)
-챗봇의 답변은 **내 컴퓨터의 Ollama**가 만듭니다. 사이트가 https라서 Ollama가 그 출처를 허용해야 합니다.
+## 처음 쓰는 방법 (API 키, 권장)
+답변 생성과 자동 판정에는 OpenAI 호환 API가 필요합니다. 임베딩과 검색은 브라우저에서 하므로 서버가 필요 없고, **내 컴퓨터를 켜 둘 필요가 없어 24시간 동작합니다.**
+
+1. [Google AI Studio](https://aistudio.google.com/apikey)에서 Gemini API 키를 무료로 받습니다.
+2. 배포 주소를 열고 **연결 설정 → 서비스 선택**에서 `Gemini (API 키)`를 고릅니다(주소 `https://generativelanguage.googleapis.com/v1beta/openai`, 모델 `gemini-2.5-flash`가 채워집니다). `OpenAI (API 키)`도 같은 방식입니다.
+3. 키 칸에 본인 키를 붙여 넣고 **연결 확인**을 누릅니다. 키는 이 탭에만 두고(탭을 닫으면 삭제) 선택한 서비스로만 전송합니다. 저장소와 링크에는 키가 없습니다.
+4. 첫 질문에서 임베딩 모델(약 200MB)을 내려받습니다. 이후에는 캐시를 씁니다. 사파리·크롬 모두 동작합니다.
+
+문제 해결: 401/403이면 키를, 404면 주소·모델명을, 429면 무료 한도(잠시 후 재시도)를 확인하세요. Gemini는 CORS를 허용하므로 별도 설정이 필요 없습니다.
+
+## 로컬 Ollama로 쓰는 방법 (대안)
+Ollama로 답변을 만들 때는 **내 컴퓨터의 Ollama**를 씁니다(`Ollama (내 컴퓨터)` 프리셋). 평가 실험(Q1~Q9)은 이 방식(`qwen3.5:4b-mlx`)으로 했습니다. 사이트가 https라서 Ollama가 그 출처를 허용해야 합니다.
 
 1. Ollama를 설치하고 모델을 받습니다. 예: `ollama pull qwen3.5:4b-mlx`(`ollama list`에서 모델명 확인).
 2. **CORS 설정(OLLAMA_ORIGINS)** 으로 배포 주소를 허용하고 Ollama를 다시 시작합니다.
@@ -22,7 +32,9 @@
 문제 해결: 연결 안 됨이면 주소와 OLLAMA_ORIGINS를, 404면 `/v1` 경로와 모델명을, 401이면 키를 확인하세요. 주소창에서 `/v1`을 열면 404가 정상이고, 확인용은 `/v1/models`입니다.
 Qwen3.5는 먼저 "생각"하고 답해서 느리거나 본문이 비는 경우가 있습니다. 연결 설정의 **생각 끄기**(기본 켜짐)가 `reasoning_effort:"none"`을 보냅니다. 이 옵션을 지원하지 않는 서버에서는 해제하세요.
 
-### 팀원과 함께 테스트하기 (터널 공유)
+### 팀원과 함께 테스트하기 (터널 공유, 지금은 꺼 둠)
+> 현재 제 Ollama·중계 서버·터널은 꺼져 있습니다. 채점·확인은 위의 API 키 방식으로 해 주세요.
+
 ```bash
 PROXY_KEY=<공유 키> node tools/ollama-proxy.mjs     # 127.0.0.1:11435
 ngrok http 11435

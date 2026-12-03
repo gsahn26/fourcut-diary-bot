@@ -33,6 +33,12 @@ function saveFeedback(t: Turn) {
 }
 
 // 공유 링크의 #key=… 는 서버로 전송되지 않는다. 읽은 즉시 주소창에서 지우고 이 탭(sessionStorage)에만 둔다.
+const PRESETS = [
+  { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', noThink: false, keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
+  { name: 'OpenAI (API 키)', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', noThink: false, keyHint: 'OpenAI 키(sk-…)' },
+  { name: 'Ollama (내 컴퓨터)', baseUrl: 'http://localhost:11434/v1', model: 'qwen3.5:4b-mlx', noThink: true, keyHint: '비워 두면 local' },
+]
+
 function initialKey(): string {
   const fromHash = new URLSearchParams(location.hash.replace(/^#/, '')).get('key')
   if (fromHash) {
@@ -46,10 +52,10 @@ function initialKey(): string {
 export default function App() {
   const [conn, setConn] = useState<Conn>({
     // 공유 링크의 ?base=https://…/v1 (키는 링크에 넣지 않는다) > 저장된 값 > 기본값
-    baseUrl: new URLSearchParams(location.search).get('base') ?? localStorage.getItem('baseUrl') ?? 'http://localhost:11434/v1',
+    baseUrl: new URLSearchParams(location.search).get('base') ?? localStorage.getItem('baseUrl') ?? PRESETS[0].baseUrl,
     apiKey: initialKey(),
-    model: new URLSearchParams(location.search).get('model') ?? localStorage.getItem('model') ?? 'qwen3.5:4b-mlx',
-    noThink: localStorage.getItem('noThink') !== '0',
+    model: new URLSearchParams(location.search).get('model') ?? localStorage.getItem('model') ?? PRESETS[0].model,
+    noThink: (localStorage.getItem('noThink') ?? (localStorage.getItem('baseUrl') || new URLSearchParams(location.search).get('base') ? '1' : '0')) !== '0',
   })
   const [models, setModels] = useState<string[] | null>(null)
   const [banner, setBanner] = useState<string | null>(null)
@@ -148,9 +154,17 @@ export default function App() {
             {/localhost|127\.0\.0\.1/.test(conn.baseUrl) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (
               <p className="hint">주소가 localhost이면 <b>지금 쓰는 컴퓨터</b>의 Ollama에 접속합니다. 공유받은 챗봇이라면 <b>https 주소</b>와 키를 입력하세요.</p>
             )}
+            <div className="row" style={{ flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+              <small>서비스 선택:</small>
+              {PRESETS.map((p) => (
+                <button key={p.name} type="button" className={'btn' + (conn.baseUrl === p.baseUrl ? ' primary' : '')}
+                  onClick={() => { setConn({ ...conn, baseUrl: p.baseUrl, model: p.model, noThink: p.noThink }); setModels(null) }}>{p.name}</button>
+              ))}
+            </div>
+            <p className="hint">{PRESETS.find((p) => p.baseUrl === conn.baseUrl)?.keyHint ?? ''} · 키는 이 탭에만 두고 어디에도 저장·전송하지 않습니다(선택한 서비스로만 전송).</p>
             <div className="fields">
               <label>주소 <small>(/v1까지)</small><input value={conn.baseUrl} onChange={(e) => setConn({ ...conn, baseUrl: e.target.value })} /></label>
-              <label>키 <small>(탭을 닫으면 지워짐)</small><input type="password" placeholder="local" value={conn.apiKey} onChange={(e) => setConn({ ...conn, apiKey: e.target.value })} /></label>
+              <label>키 <small>(탭을 닫으면 지워짐)</small><input type="password" placeholder="API 키" value={conn.apiKey} onChange={(e) => setConn({ ...conn, apiKey: e.target.value })} /></label>
               <label>모델명<input value={conn.model} onChange={(e) => setConn({ ...conn, model: e.target.value })} /></label>
             </div>
             <label className="check"><input type="checkbox" checked={!!conn.noThink} onChange={(e) => setConn({ ...conn, noThink: e.target.checked })} /> 생각 끄기 <small>(Qwen3.5·Ollama 권장 · 지원하지 않는 서버는 해제)</small></label>
