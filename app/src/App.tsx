@@ -73,7 +73,9 @@ export default function App() {
       .catch(() => setBanner('벡터스토어(moducon-docs.json)를 불러오지 못했습니다.'))
   }, [])
 
+  const isLocal = (u: string) => /localhost|127\.0\.0\.1/.test(u)
   async function check() {
+    if (!conn.apiKey && !isLocal(conn.baseUrl)) { setModels(null); setBanner(null); return } // 키가 없으면 조용히 건너뜀
     localStorage.setItem('baseUrl', conn.baseUrl); localStorage.setItem('model', conn.model); localStorage.setItem('noThink', conn.noThink ? '1' : '0')
     setBanner(null)
     try { setModels(await listModels(conn)) }
@@ -90,6 +92,7 @@ export default function App() {
   async function ask(override?: string) {
     const question = (override ?? q).trim()
     if (!question || busy) return
+    if (!conn.apiKey && !isLocal(conn.baseUrl)) { setBanner('API 키가 없습니다. 오른쪽 위 ⚙ 설정에서 키를 입력하세요.'); setShowConn(true); return }
     setQ(''); setBusy(true)
     const idx = turns.length
     setTurns((t) => [...t, { ts: Date.now(), question, answer: '', hits: [], weak: false, stage: '임베딩', done: false }])
@@ -126,9 +129,9 @@ export default function App() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [turns.length, turns[turns.length - 1]?.answer])
 
-  const modelOk = models?.includes(conn.model)
-  const connOpen = showConn || !models
-  const status = models ? (modelOk ? { cls: 'ok', text: '연결됨' } : { cls: 'warnp', text: '모델명 확인' }) : { cls: 'bad', text: '연결 안 됨' }
+  const modelOk = models?.some((m) => m.replace(/^models\//, '') === conn.model)
+  const connOpen = showConn
+  const status = models ? (modelOk ? { cls: 'ok', text: '연결됨' } : { cls: 'warnp', text: '모델명 확인' }) : (!conn.apiKey && !isLocal(conn.baseUrl) ? { cls: 'warnp', text: '키 입력 필요' } : { cls: 'bad', text: '연결 안 됨' })
   const STEPS = ['임베딩', '검색', '생성', '판정']
   const stepOf = (stage: string) => stage.startsWith('임베딩') ? 0 : stage.startsWith('검색') ? 1 : stage.startsWith('생성') ? 2 : stage.startsWith('판정') ? 3 : 4
   const tone = (n: number) => (n >= 85 ? 'good' : n >= 60 ? 'mid' : 'low')
@@ -151,7 +154,7 @@ export default function App() {
         {connOpen && (
           <section className="panel conn">
             <h2>연결 설정</h2>
-            {/localhost|127\.0\.0\.1/.test(conn.baseUrl) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (
+            {isLocal(conn.baseUrl) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (
               <p className="hint">주소가 localhost이면 <b>지금 쓰는 컴퓨터</b>의 Ollama에 접속합니다. 공유받은 챗봇이라면 <b>https 주소</b>와 키를 입력하세요.</p>
             )}
             <div className="row" style={{ flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>

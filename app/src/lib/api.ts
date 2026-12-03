@@ -28,6 +28,7 @@ export function connectFailMessage(c: Conn): string {
 
 export function httpMessage(status: number, c?: Conn): string {
   if (status === 401 && c && !c.apiKey) return '401: 키 칸이 비어 있어요. 공유받은 키를 입력하거나, 키가 들어 있는 전체 링크(…#key=…)로 다시 여세요.'
+  if (status === 400 || status === 403) return `${status}: 요청이 거부되었습니다. API 키와 모델명을 확인하세요.`
   if (status === 401) return '401: 인증 실패. 키가 맞는지(앞뒤 공백 없이) 확인하세요.'
   if (status === 404) return '404: 주소 경로(/v1) 또는 모델명을 확인하세요.'
   if (status === 429) return '429: 요청이 너무 많습니다. 잠시 후 다시 시도하세요.'
