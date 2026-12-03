@@ -34,9 +34,9 @@ function saveFeedback(t: Turn) {
 
 // 공유 링크의 #key=… 는 서버로 전송되지 않는다. 읽은 즉시 주소창에서 지우고 이 탭(sessionStorage)에만 둔다.
 const PRESETS = [
-  { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest', noThink: false, keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
-  { name: 'OpenRouter (무료 모델)', baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/free', noThink: false, keyHint: 'openrouter.ai/keys에서 무료 키(sk-or-…, 카드 불필요). 모델 openrouter/free는 무료 모델 중 하나로 자동 연결' },
-  { name: 'Ollama (내 컴퓨터)', baseUrl: 'http://localhost:11434/v1', model: 'qwen3.5:4b-mlx', noThink: true, keyHint: '비워 두면 local' },
+  { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest', noThink: false, keyPrefix: 'AIza', keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
+  { name: 'OpenRouter (무료 모델)', baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/free', noThink: false, keyPrefix: 'sk-or-', keyHint: 'openrouter.ai/keys에서 무료 키(sk-or-…, 카드 불필요). 모델 openrouter/free는 무료 모델 중 하나로 자동 연결' },
+  { name: 'Ollama (내 컴퓨터)', baseUrl: 'http://localhost:11434/v1', model: 'qwen3.5:4b-mlx', noThink: true, keyPrefix: '', keyHint: '비워 두면 local' },
 ]
 
 function initialKey(): string {
@@ -92,6 +92,8 @@ export default function App() {
   async function ask(override?: string) {
     const question = (override ?? q).trim()
     if (!question || busy) return
+    const pre = PRESETS.find((x) => x.baseUrl === conn.baseUrl)
+    if (pre && conn.apiKey && pre.keyPrefix && !conn.apiKey.startsWith(pre.keyPrefix)) { setBanner(`키가 ${pre.name}용이 아닙니다. 이 서비스의 키는 '${pre.keyPrefix}…'로 시작합니다. ⚙ 설정에서 맞는 키를 넣으세요.`); setShowConn(true); return }
     if (!conn.apiKey && !isLocal(conn.baseUrl)) { setBanner('API 키가 없습니다. 오른쪽 위 ⚙ 설정에서 키를 입력하세요.'); setShowConn(true); return }
     setQ(''); setBusy(true)
     const idx = turns.length
@@ -177,7 +179,7 @@ export default function App() {
               <small>서비스 선택:</small>
               {PRESETS.map((p) => (
                 <button key={p.name} type="button" className={'btn' + (conn.baseUrl === p.baseUrl ? ' primary' : '')}
-                  onClick={() => { setConn({ ...conn, baseUrl: p.baseUrl, model: p.model, noThink: p.noThink }); setModels(null) }}>{p.name}</button>
+                  onClick={() => { setConn({ ...conn, baseUrl: p.baseUrl, model: p.model, noThink: p.noThink, apiKey: conn.apiKey.startsWith(p.keyPrefix) ? conn.apiKey : '' }); setModels(null) }}>{p.name}</button>
               ))}
             </div>
             <p className="hint">{PRESETS.find((p) => p.baseUrl === conn.baseUrl)?.keyHint ?? ''} · 키는 이 탭에만 두고 어디에도 저장·전송하지 않습니다(선택한 서비스로만 전송).</p>
