@@ -1,0 +1,92 @@
+[
+  {
+    "id": "NC-001",
+    "text": "네컷일기는 오늘 있었던 일을 일기로 쓰면 AI가 기승전결 4컷 웹툰으로 바꿔 주는 무료 웹앱이다. 배포 링크는 https://4cut-diary.vercel.app(Vercel)이고, 예비 링크로 GitHub Pages 주소(https://gsahn26.github.io/comic-diary/)가 있다. 비용은 0원이다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "네컷일기 소개와 주소"
+  },
+  {
+    "id": "NC-002",
+    "text": "사용 1단계는 일기 쓰기다. 오늘 있었던 일을 자유롭게 쓴다. 주인공 생김새는 선택 입력인데, 적으면 4컷 내내 같은 모습으로 그리려고 노력한다. 예를 들어 단발머리, 동그란 안경, 노란 후드티처럼 적을 수 있다. 다 쓰면 AI로 4컷 나누기 버튼을 눌러 다음 단계로 넘어간다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "사용법 1단계: 일기 쓰기"
+  },
+  {
+    "id": "NC-003",
+    "text": "입력 칸에는 글자 수 제한이 있다. 일기는 최대 1500자, 주인공 생김새는 최대 120자, 만화 제목은 최대 30자다. 공유할 때 쓰는 닉네임은 최대 20자이고, 실명 대신 별명을 쓰도록 안내한다. 4컷 다듬기 화면의 주인공 묘사는 최대 200자이고, 매 컷 그림에 똑같이 들어간다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/index.html",
+    "section": "입력 글자 수 제한"
+  },
+  {
+    "id": "NC-004",
+    "text": "사용 2~3단계는 4컷 나누기와 다듬기다. AI가 일기를 기·승·전·결 4컷으로 나누고 컷마다 장면 설명, 말풍선 대사, 아래 해설을 만든다. 제목, 대사, 해설, 장면은 마음대로 고칠 수 있고, AI가 실패하면 직접 4컷 쓰기로 넘어간다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "사용법 2~3단계: 4컷 나누기와 다듬기"
+  },
+  {
+    "id": "NC-005",
+    "text": "사용 4단계는 그림 그리기다. 4컷을 한 장씩 그린다. 무료 서버가 45초에 1장만 허용하기 때문에 앱이 자동으로 기다렸다가 다음 컷을 그리고, 4컷을 완성하기까지 약 3분이 걸린다. 그림 그리기가 끝나면 완성된 네컷 화면으로 넘어가며, 그림이 한 장씩 차례로 채워지므로 기다려야 한다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "사용법 4단계: 그림 그리기와 소요 시간"
+  },
+  {
+    "id": "NC-006",
+    "text": "사용 5단계는 완성이다. 2×2 네컷이 한 장의 이미지로 합쳐진다. 마음에 안 드는 컷은 다시 그리기를 누르면 되고, 대사와 해설은 완성 후에도 바로 고칠 수 있다. PNG로 다운로드하거나 갤러리에 저장할 수 있는데, 갤러리는 이 브라우저에만 저장되고 최대 20개까지이며 공간이 부족하면 오래된 것부터 정리된다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "사용법 5단계: 완성, 다운로드, 갤러리"
+  },
+  {
+    "id": "NC-007",
+    "text": "공유하기로 완성작을 올리면 모두의 네컷 탭에서 다른 사람과 함께 볼 수 있다. 일기 쓰기, 올리기, 하트는 구글 로그인이 필요하고 구경은 누구나 할 수 있다. 올릴 때 모두에게 공개 또는 나만 보기를 고르며 나중에 바꿀 수 있다. 일기 원문은 올라가지 않고 완성 그림, 제목, 닉네임만 저장된다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "공유하기와 구글 로그인"
+  },
+  {
+    "id": "NC-008",
+    "text": "모두의 네컷에서는 하트 투표를 할 수 있고 한 사람이 작품마다 하트 1개만 줄 수 있다. 인기순 1~3위에는 메달이 붙고, 최신순과 내 작품 보기도 있다. 신고가 3번 쌓이면 작품이 자동으로 숨겨지고, 관리자는 삭제와 숨김 풀기를 할 수 있다. 내 작품은 언제든 삭제할 수 있다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "하트, 순위, 신고, 삭제"
+  },
+  {
+    "id": "NC-009",
+    "text": "기술 구성은 이렇다. 화면은 HTML, CSS, 바닐라 JavaScript로 만들었고 빌드 도구가 없다. 4컷 나누기와 그림은 Pollinations.ai의 무료 API(키 없음)를 쓴다. 이미지 AI가 한글을 잘 못 쓰기 때문에 한글 말풍선과 해설은 앱이 canvas에 직접 그린다. 글꼴은 Gaegu와 Noto Sans KR이고, 로그인·공유·투표는 Supabase, 배포는 Vercel과 GitHub Pages다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "기술 구성"
+  },
+  {
+    "id": "NC-010",
+    "text": "알아 둘 한계가 있다. 무료 이미지는 IP당 45초에 1장 제한이 있다. 그림 품질은 무료 모델 수준이고 오른쪽 아래에 작은 pollinations.ai 워터마크가 들어간다. 같은 seed와 주인공 묘사를 써도 컷마다 얼굴이 조금씩 달라질 수 있다. 일기 내용은 4컷 나누기와 그림 생성을 위해 Pollinations 서버로 전송되므로 민감한 개인정보는 적지 말아야 한다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "한계와 주의점"
+  },
+  {
+    "id": "NC-011",
+    "text": "개인정보처리방침에 따르면 모으는 정보는 세 가지다. 구글 로그인 정보(계정 고유번호, 이메일, 이름)는 로그인 확인용이고 다른 사용자에게 보이지 않는다. 공유한 작품은 완성된 네컷 그림, 제목, 닉네임, 공개 여부, 올린 시각이다. 하트와 신고 기록은 중복 방지용이다. 일기 원문은 네컷일기 서버에 저장하지 않는다.",
+    "url": "https://gsahn26.github.io/comic-diary/privacy.html",
+    "section": "개인정보처리방침: 모으는 정보"
+  },
+  {
+    "id": "NC-012",
+    "text": "개인정보처리방침에 적힌 맡기는 곳은 Supabase(로그인, 데이터베이스, 그림 저장, 서울 지역 서버), Google(구글 로그인), Pollinations.ai(4컷 나누기와 그림 생성, 일기 내용 전송), Vercel(웹사이트 배포)이다. 모은 정보를 광고나 판매에 쓰거나 다른 곳에 넘기지 않는다고 밝혀 두었다.",
+    "url": "https://gsahn26.github.io/comic-diary/privacy.html",
+    "section": "개인정보처리방침: 맡기는 곳과 사용 목적"
+  },
+  {
+    "id": "NC-013",
+    "text": "개인정보처리방침에 따르면 올린 작품은 모두의 네컷의 내 작품에서 삭제 버튼으로 언제든 지울 수 있고, 지우면 그림도 함께 지워진다. 계정 정보 전체 삭제는 방침에 적힌 문의 이메일로 요청하면 확인 후 지체 없이 지운다. 만 14세 미만 어린이는 보호자 동의(구글 Family Link 등)를 받은 구글 계정으로만 이용할 수 있다.",
+    "url": "https://gsahn26.github.io/comic-diary/privacy.html",
+    "section": "개인정보처리방침: 삭제와 어린이 이용"
+  },
+  {
+    "id": "NC-014",
+    "text": "시험용 일기 10편으로 두 번 측정한 결과(2026-11-17)다. 2차에서 4컷 형식은 10편 모두, 핵심 사건 포함은 10편 모두 통과했다. 주인공이 4컷 내내 같은 모습인지는 20컷 중 14컷으로 기준 15컷에 1컷 못 미쳤다. 한 편 완성은 약 200초로 5분 기준을 통과했다. 1차 결과를 보고 고친 뒤 같은 10편으로 다시 쟀기 때문에 2차 숫자는 실제보다 좋게 나왔을 수 있다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/README.md",
+    "section": "PoC 측정 결과"
+  },
+  {
+    "id": "NC-015",
+    "text": "문제 정의서에서는 교회 주일학교의 그림일기를 대상 도메인으로 잡았다. 그림에 자신이 없어 글만 써 오는 아이의 일기도 반에서 함께 볼 수 있게 하는 것이 목적이다. 아이가 직접 쓰는 도구가 아니라 교사가 쓰는 도구로 정했고, 아이가 직접 그리는 그림일기를 대신하지는 않는다.",
+    "url": "https://github.com/gsahn26/comic-diary/blob/main/docs/01-problem-definition.md",
+    "section": "문제 정의: 대상과 목적"
+  }
+]
