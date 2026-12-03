@@ -34,7 +34,7 @@ function saveFeedback(t: Turn) {
 
 // 공유 링크의 #key=… 는 서버로 전송되지 않는다. 읽은 즉시 주소창에서 지우고 이 탭(sessionStorage)에만 둔다.
 const PRESETS = [
-  { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash-lite', noThink: false, keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
+  { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest', noThink: false, keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
   { name: 'OpenAI (API 키)', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', noThink: false, keyHint: 'OpenAI 키(sk-…)' },
   { name: 'Ollama (내 컴퓨터)', baseUrl: 'http://localhost:11434/v1', model: 'qwen3.5:4b-mlx', noThink: true, keyHint: '비워 두면 local' },
 ]
@@ -113,7 +113,8 @@ export default function App() {
       // 모델이 404(중단·이름 오류)면 내 키로 쓸 수 있는 다른 gemini 모델을 차례로 시도한다
       const names = (models ?? []).map((m) => m.replace(/^models\//, ''))
       const alts = names.filter((m) => /^gemini-/.test(m) && !/(image|tts|live|audio|embed|robotics|computer|native|vision|aqa|customtools|deep-research)/.test(m) && m !== conn.model)
-        .sort((a, b) => Number(/flash/.test(b)) - Number(/flash/.test(a)) || Number(/lite/.test(a)) - Number(/lite/.test(b))).slice(0, 6)
+        .concat(['gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'].filter((m) => m !== conn.model))
+        .sort((a, b) => Number(/flash/.test(b)) - Number(/flash/.test(a)) || Number(/lite/.test(a)) - Number(/lite/.test(b))).filter((m, i, arr) => arr.indexOf(m) === i).slice(0, 6)
       let useConn = conn
       for (let t = 0; ; t++) {
         try { await streamChat(useConn, messages, (d) => { answer += d; patch(idx, { answer, stage: '생성' }) }, ctrl.signal); break }

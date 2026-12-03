@@ -180,3 +180,4 @@ a.cite:hover { border-color: var(--teal); }
 main, .panel, .hero { max-width: 100%; box-sizing: border-box; }
 @media (max-width: 900px) { .fields { grid-template-columns: 1fr 1fr; } .fields > label:first-child { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .fields { grid-template-columns: 1fr; } .row { flex-wrap: wrap; } }
+.fields { align-items: end; }

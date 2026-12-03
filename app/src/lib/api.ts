@@ -36,6 +36,17 @@ export function httpMessage(status: number, c?: Conn): string {
   return `HTTP ${status}`
 }
 
+// 서버가 돌려준 오류 설명을 덧붙인다(원인 파악용)
+async function serverDetail(res: Response): Promise<string> {
+  try {
+    const t = await res.text()
+    let m = t
+    try { const j = JSON.parse(t); m = (Array.isArray(j) ? j[0] : j)?.error?.message ?? t } catch { /* 본문 그대로 */ }
+    m = m.replace(/\s+/g, ' ').trim().slice(0, 160)
+    return m ? ` (서버: ${m})` : ''
+  } catch { return '' }
+}
+
 export async function listModels(c: Conn): Promise<string[]> {
   let res: Response
   try { res = await fetch(`${base(c)}/models`, { headers: headers(c) }) }
@@ -56,7 +67,7 @@ export async function streamChat(c: Conn, messages: Msg[], onDelta: (t: string) 
     if ((e as Error).name === 'AbortError') throw e
     throw new ApiError(connectFailMessage(c))
   }
-  if (!res.ok || !res.body) throw new ApiError(httpMessage(res.status, c), res.status)
+  if (!res.ok || !res.body) throw new ApiError(httpMessage(res.status, c) + (await serverDetail(res)), res.status)
   const reader = res.body.getReader()
   const dec = new TextDecoder()
   let buf = ''
