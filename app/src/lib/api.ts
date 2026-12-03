@@ -7,10 +7,11 @@ export class ApiError extends Error {
   constructor(message: string, status?: number) { super(message); this.status = status }
 }
 
-const headers = (c: Conn) => ({
+// ngrok 터널일 때만 안내 페이지 우회 헤더를 붙인다(Ollama 등은 이 헤더를 CORS에서 허용하지 않는다)
+const headers = (c: Conn): Record<string, string> => ({
   Authorization: `Bearer ${c.apiKey || 'local'}`,
   'Content-Type': 'application/json',
-  'ngrok-skip-browser-warning': '1',
+  ...(/ngrok/i.test(c.baseUrl) ? { 'ngrok-skip-browser-warning': '1' } : {}),
 })
 const base = (c: Conn) => c.baseUrl.replace(/\/+$/, '')
 
