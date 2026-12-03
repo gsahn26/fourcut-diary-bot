@@ -170,3 +170,13 @@ pre { margin: 6px 0; padding: 10px; border-radius: 10px; background: var(--bg); 
 .cite { display: inline-block; margin: 0 2px; padding: 0 7px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); font-size: .72em; font-weight: 700; line-height: 1.7; vertical-align: .12em; text-decoration: none; border: 1px solid transparent; }
 a.cite:hover { border-color: var(--teal); }
 .cite.bad { background: var(--low-soft); color: var(--low); }
+
+/* 반응형 보정: 입력칸이 칸 밖으로 넘치지 않게 */
+.fields > label { min-width: 0; }
+.fields input { width: 100%; min-width: 0; box-sizing: border-box; }
+.banner { flex-wrap: wrap; }
+.banner > span, .banner > p { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.banner button { white-space: nowrap; flex: 0 0 auto; }
+main, .panel, .hero { max-width: 100%; box-sizing: border-box; }
+@media (max-width: 900px) { .fields { grid-template-columns: 1fr 1fr; } .fields > label:first-child { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .fields { grid-template-columns: 1fr; } .row { flex-wrap: wrap; } }
