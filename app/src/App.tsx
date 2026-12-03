@@ -110,11 +110,24 @@ export default function App() {
       patch(idx, { hits, weak: r.weak, stage: '생성 (모델이 생각 중일 수 있습니다)' })
       // 실험(README)에서 가장 좋았던 문구: 자료에 없는 것을 '없다'고 단정하지 않는다
       const messages = buildMessages(question, hits, r.weak, undefined, { strictAbsence: true })
-      await streamChat(conn, messages, (d) => { answer += d; patch(idx, { answer, stage: '생성' }) }, ctrl.signal)
+      // 모델이 404(중단·이름 오류)면 내 키로 쓸 수 있는 다른 gemini 모델을 차례로 시도한다
+      const names = (models ?? []).map((m) => m.replace(/^models\//, ''))
+      const alts = names.filter((m) => /^gemini-/.test(m) && !/(image|tts|live|audio|embed|robotics|computer|native|vision|aqa|customtools|deep-research)/.test(m) && m !== conn.model)
+        .sort((a, b) => Number(/flash/.test(b)) - Number(/flash/.test(a)) || Number(/lite/.test(a)) - Number(/lite/.test(b))).slice(0, 6)
+      let useConn = conn
+      for (let t = 0; ; t++) {
+        try { await streamChat(useConn, messages, (d) => { answer += d; patch(idx, { answer, stage: '생성' }) }, ctrl.signal); break }
+        catch (e) {
+          if (!(e instanceof ApiError) || e.status !== 404 || answer || t >= alts.length || isLocal(conn.baseUrl)) throw e
+          useConn = { ...conn, model: alts[t] }
+          patch(idx, { stage: `생성 (모델 ${alts[t]}로 다시 시도)` })
+        }
+      }
+      if (useConn !== conn) { setConn(useConn); localStorage.setItem('model', useConn.model) }
       patch(idx, { stage: '판정' })
       const evidence = hits.map(chunkLine).join('\n')
       const input = { question, chunks: hits.map((h) => ({ id: h.chunk.id, section: h.chunk.section, text: h.chunk.text })), answer }
-      try { patch(idx, { judge: await judge(conn, question, evidence, answer), judgeInput: input }) }
+      try { patch(idx, { judge: await judge(useConn, question, evidence, answer), judgeInput: input }) }
       catch (e) { patch(idx, { judgeError: (e as Error).message, judgeInput: input }) }
       patch(idx, { stage: '완료', done: true })
     } catch (e) {
