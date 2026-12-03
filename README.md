@@ -58,3 +58,12 @@ npm run dev
 | 바꾼 변수 | (미정) |
 | 변경 후 측정값 | (미측정) |
 | 동료 의견 vs 자동 판정 | 피드백 대기 |
+
+## 팀원과 함께 테스트하기 (터널 공유)
+내 Mac의 Ollama를 ngrok으로 공유합니다. ngrok 직결은 브라우저에서 안내 페이지와 CORS 때문에 막혀서 중계 서버를 둡니다.
+```bash
+PROXY_KEY=<공유 키> node tools/ollama-proxy.mjs     # 127.0.0.1:11435
+ngrok http 11435
+```
+팀원은 크롬으로 사이트를 열고 주소에 `https://<ngrok 주소>/v1`, 키에 공유 키, 모델명에 `qwen3.5:4b-mlx`를 입력합니다.
+중계 서버는 `GET /v1/models`, `POST /v1/chat/completions`만 통과시키고 공유 키를 검사합니다. 테스트가 끝나면 ngrok과 중계 서버를 종료하세요.
