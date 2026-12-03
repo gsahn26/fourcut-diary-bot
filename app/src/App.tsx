@@ -35,6 +35,7 @@ function saveFeedback(t: Turn) {
 // 공유 링크의 #key=… 는 서버로 전송되지 않는다. 읽은 즉시 주소창에서 지우고 이 탭(sessionStorage)에만 둔다.
 const PRESETS = [
   { name: 'Gemini (API 키)', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest', noThink: false, keyHint: 'Google AI Studio에서 받은 키(AIza…)' },
+  { name: 'OpenRouter (무료 모델)', baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/free', noThink: false, keyHint: 'openrouter.ai/keys에서 무료 키(sk-or-…, 카드 불필요). 모델 openrouter/free는 무료 모델 중 하나로 자동 연결' },
   { name: 'OpenAI (API 키)', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', noThink: false, keyHint: 'OpenAI 키(sk-…)' },
   { name: 'Ollama (내 컴퓨터)', baseUrl: 'http://localhost:11434/v1', model: 'qwen3.5:4b-mlx', noThink: true, keyHint: '비워 두면 local' },
 ]
@@ -120,7 +121,7 @@ export default function App() {
       for (let t = 0; ; t++) {
         try { await streamChat(useConn, messages, (d) => { answer += d; patch(idx, { answer, stage: '생성' }) }, ctrl.signal); break }
         catch (e) {
-          if (!(e instanceof ApiError) || ![404, 429, 500, 502, 503, 504].includes(e.status ?? 0) || answer || t >= alts.length || isLocal(conn.baseUrl)) throw e
+          if (!(e instanceof ApiError) || ![404, 429, 500, 502, 503, 504].includes(e.status ?? 0) || answer || t >= alts.length || !/generativelanguage/.test(conn.baseUrl)) throw e
           if (e.status !== 404) await new Promise((r) => setTimeout(r, 1500)) // 일시적 과부하는 잠깐 쉬고 다른 모델로
           useConn = { ...conn, model: alts[t] }
           patch(idx, { stage: `생성 (${conn.model} 혼잡·불가 → ${alts[t]}로 다시 시도)` })
