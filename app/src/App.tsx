@@ -56,6 +56,8 @@ export default function App() {
   const [q, setQ] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
   const [busy, setBusy] = useState(false)
+  const [showConn, setShowConn] = useState(false)
+  const bottomRef = useRef<HTMLDivElement | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -78,8 +80,8 @@ export default function App() {
     patch(i, p); saveFeedback(next)
   }
 
-  async function ask() {
-    const question = q.trim()
+  async function ask(override?: string) {
+    const question = (override ?? q).trim()
     if (!question || busy) return
     setQ(''); setBusy(true)
     const idx = turns.length
@@ -115,94 +117,177 @@ export default function App() {
     } finally { setBusy(false); abortRef.current = null }
   }
 
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [turns.length, turns[turns.length - 1]?.answer])
+
   const modelOk = models?.includes(conn.model)
+  const connOpen = showConn || !models
+  const status = models ? (modelOk ? { cls: 'ok', text: '연결됨' } : { cls: 'warnp', text: '모델명 확인' }) : { cls: 'bad', text: '연결 안 됨' }
+  const STEPS = ['임베딩', '검색', '생성', '판정']
+  const stepOf = (stage: string) => stage.startsWith('임베딩') ? 0 : stage.startsWith('검색') ? 1 : stage.startsWith('생성') ? 2 : stage.startsWith('판정') ? 3 : 4
+  const tone = (n: number) => (n >= 85 ? 'good' : n >= 60 ? 'mid' : 'low')
+  const SAMPLES = ['네컷일기가 뭐야?', '그림 4컷은 얼마나 걸려?', '일기 원문이 서버에 저장돼?', '내일 날씨 어때?']
+  const copy = (v: unknown) => navigator.clipboard.writeText(JSON.stringify(v, null, 2))
+
   return (
-    <main>
-      <h1>네컷일기 안내 챗봇</h1>
-      <section className="intro">
-        <p><b>대상:</b> 네컷일기(일기를 AI가 4컷 웹툰으로 바꿔 주는 무료 웹앱)의 사용법이 궁금한 방문자 · <b>자료:</b> 공개 저장소의 README·문서·개인정보처리방침 {docs.length}개 청크</p>
-        <p><b>범위 밖 질문:</b> 자료에 없으면 "찾지 못했다"고 답합니다. 앱 설치 방법, 유료 플랜, 제작자 연락처처럼 자료에 없는 정보는 안내하지 않습니다.</p>
-        <p className="muted">첫 질문에서 임베딩 모델(약 200MB)을 내려받습니다.</p>
-      </section>
+    <div className="app">
+      <header className="top">
+        <div className="brand">
+          <span className="logo" aria-hidden="true"><i /><i /><i /><i /></span>
+          <div><h1>네컷일기</h1><p>사용 안내 챗봇</p></div>
+        </div>
+        <button className={`pill ${status.cls}`} onClick={() => setShowConn(!connOpen)} aria-expanded={connOpen}>
+          <span className="dot" />{status.text}<span className="gear">⚙ 설정</span>
+        </button>
+      </header>
 
-      {/localhost|127\.0\.0\.1/.test(conn.baseUrl) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (
-        <p className="muted">※ 주소가 localhost이면 <b>지금 쓰는 컴퓨터</b>의 Ollama에 접속합니다. 다른 사람이 공유한 챗봇을 쓰는 경우에는 공유받은 <b>https 주소</b>와 키를 입력하세요.</p>
-      )}
-      <section className="conn">
-        <label>주소(/v1까지)<input value={conn.baseUrl} onChange={(e) => setConn({ ...conn, baseUrl: e.target.value })} /></label>
-        <label>키(탭을 닫으면 지워짐)<input type="password" placeholder="local" value={conn.apiKey} onChange={(e) => setConn({ ...conn, apiKey: e.target.value })} /></label>
-        <label>모델명<input value={conn.model} onChange={(e) => setConn({ ...conn, model: e.target.value })} /></label>
-        <label className="inline"><input type="checkbox" checked={!!conn.noThink} onChange={(e) => setConn({ ...conn, noThink: e.target.checked })} /> 생각 끄기(Qwen3.5·Ollama 권장, 지원 안 하는 서버는 해제)</label>
-        <button onClick={check}>연결 확인 / 재시도</button>
-        <span className={models ? 'ok' : 'bad'}>{models ? '연결됨' : '연결 안 됨'}</span>
-        {models && <span className={modelOk ? 'ok' : 'bad'}>{modelOk ? '모델명 일치' : `모델 없음 (가능: ${models.join(', ')})`}</span>}
-      </section>
-
-      {banner && <div className="banner">{banner} <button onClick={check}>재시도</button></div>}
-
-      <section className="chat">
-        {turns.map((t, i) => (
-          <article key={i}>
-            <p className="qs">Q. {t.question}</p>
-            <p className="stage">단계: {t.stage}</p>
-            {t.weak && <p className="warn">⚠ 근거가 약합니다(벡터 1위 유사도 0.55 미만).</p>}
-            <p className="ans">{t.answer || (t.done ? '(답변 없음)' : '…')}</p>
-            {t.error && <p className="bad">{t.error} (표시된 답변은 유지됩니다)</p>}
-            {t.hits.length > 0 && (
-              <div className="chips">
-                {t.hits.map((h) => (
-                  <a key={h.chunk.id} className="chip" href={h.chunk.url} target="_blank" rel="noreferrer"
-                    title={h.chunk.text}>
-                    {h.chunk.id} · {h.chunk.section} · {h.method} {h.score.toFixed(2)} ↗ 원문
-                  </a>
-                ))}
-              </div>
+      <main>
+        {connOpen && (
+          <section className="panel conn">
+            <h2>연결 설정</h2>
+            {/localhost|127\.0\.0\.1/.test(conn.baseUrl) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (
+              <p className="hint">주소가 localhost이면 <b>지금 쓰는 컴퓨터</b>의 Ollama에 접속합니다. 공유받은 챗봇이라면 <b>https 주소</b>와 키를 입력하세요.</p>
             )}
-            {t.judge && (
-              <details className="badge">
-                <summary>판정 {t.judge.score}점 · {t.judge.comment}</summary>
-                <pre>{JSON.stringify(t.judge, null, 2)}</pre>
-                <button onClick={() => navigator.clipboard.writeText(JSON.stringify(t.judge, null, 2))}>판정 JSON 복사</button>
-                <button onClick={() => navigator.clipboard.writeText(JSON.stringify(t.judgeInput, null, 2))}>입력 JSON 복사</button>
-              </details>
-            )}
-            {t.done && t.answer && (() => {
-              const c = citeCheck(t.answer, t.hits)
-              return (
-                <div className="verify">
-                  <p className="muted">※ 아래는 서로 다른 세 가지 확인입니다. 문장이 자연스러운 것과 근거가 있는 것은 별개입니다.</p>
-                  <p>① <b>인용 검증(기계 확인)</b>: {c.ids.length === 0 ? '답변에 [ID] 인용이 없습니다.'
-                    : c.unknown.length ? <span className="bad">검색 결과에 없는 ID를 인용했습니다: {c.unknown.join(', ')}</span>
-                    : <span className="ok">인용한 {c.ids.join(', ')} 모두 검색 결과에 있습니다.</span>}</p>
-                  <p>② <b>자동 판정(LLM)</b>: {t.judge ? `${t.judge.score}점 · 근거성 ${t.judge.grounded ? '있음' : '없음'} · 거절 ${t.judge.refusal ? '예' : '아니오'}` : '판정 없음'}</p>
-                  <p>③ <b>사람 평가</b>:{' '}
-                    <button className={t.thumb === 'up' ? 'on' : ''} onClick={() => rate(i, { thumb: 'up' })}>👍 도움 됨</button>
-                    <button className={t.thumb === 'down' ? 'on' : ''} onClick={() => rate(i, { thumb: 'down' })}>👎 아쉬움</button>
-                    {' '}별점{' '}
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button key={n} className={`star ${(t.stars ?? 0) >= n ? 'on' : ''}`} onClick={() => rate(i, { stars: n })} aria-label={`${n}점`}>★</button>
-                    ))}
-                    {t.stars && t.judge && Math.abs(t.stars * 20 - t.judge.score) >= 30 && <span className="warn"> ← 자동 판정과 차이가 큽니다</span>}
-                  </p>
+            <div className="fields">
+              <label>주소 <small>(/v1까지)</small><input value={conn.baseUrl} onChange={(e) => setConn({ ...conn, baseUrl: e.target.value })} /></label>
+              <label>키 <small>(탭을 닫으면 지워짐)</small><input type="password" placeholder="local" value={conn.apiKey} onChange={(e) => setConn({ ...conn, apiKey: e.target.value })} /></label>
+              <label>모델명<input value={conn.model} onChange={(e) => setConn({ ...conn, model: e.target.value })} /></label>
+            </div>
+            <label className="check"><input type="checkbox" checked={!!conn.noThink} onChange={(e) => setConn({ ...conn, noThink: e.target.checked })} /> 생각 끄기 <small>(Qwen3.5·Ollama 권장 · 지원하지 않는 서버는 해제)</small></label>
+            <div className="row">
+              <button className="btn primary" onClick={check}>연결 확인 / 재시도</button>
+              {models && <span className={modelOk ? 'ok' : 'bad'}>{modelOk ? '✓ 모델명 일치' : `모델 없음 (가능: ${models.join(', ')})`}</span>}
+            </div>
+          </section>
+        )}
+
+        {banner && (
+          <div className="banner" role="alert"><span>{banner}</span><button className="btn" onClick={check}>재시도</button></div>
+        )}
+
+        {turns.length === 0 && (
+          <section className="hero">
+            <h2>일기를 4컷 만화로 바꿔 주는<br />네컷일기, 궁금한 걸 물어보세요</h2>
+            <p>공개 저장소의 README·문서·개인정보처리방침 <b>{docs.length}개 조각</b>을 근거로 답하고, 답마다 <b>출처</b>를 보여 드려요.</p>
+            <ul className="facts">
+              <li><b>대상</b>네컷일기 사용법이 궁금한 방문자</li>
+              <li><b>자료</b>공개 원문 청크 {docs.length}개</li>
+              <li><b>범위 밖</b>자료에 없으면 “확인되지 않는다”고 답해요</li>
+            </ul>
+            <div className="samples">
+              {SAMPLES.map((x) => <button key={x} className="sample" disabled={busy} onClick={() => ask(x)}>{x}</button>)}
+            </div>
+            <p className="tiny">첫 질문에서 임베딩 모델(약 200MB)을 내려받아요. 이후에는 캐시를 써서 빨라요.</p>
+          </section>
+        )}
+
+        <section className="chat">
+          {turns.map((t, i) => {
+            const c = citeCheck(t.answer, t.hits)
+            return (
+              <div key={t.ts} className="turn">
+                <div className="bubble user">{t.question}</div>
+                <div className="bot">
+                  <div className="avatar" aria-hidden="true">📔</div>
+                  <div className="botbody">
+                    {!t.done && (
+                      <div className="progress">
+                        <ol className="steps">
+                          {STEPS.map((name, n) => <li key={name} className={n < stepOf(t.stage) ? 'done' : n === stepOf(t.stage) ? 'active' : ''}>{name}</li>)}
+                        </ol>
+                        <p className="stage">{t.stage}</p>
+                      </div>
+                    )}
+                    {t.weak && <div className="note warnnote">⚠ 근거가 약해요(검색 1위 유사도 0.55 미만). 짧게 답하니 출처를 꼭 확인하세요.</div>}
+                    <div className={`bubble bot ${!t.done ? 'streaming' : ''}`}>{t.answer || (t.done ? '(답변 없음)' : '답변을 준비하고 있어요…')}</div>
+                    {t.error && <div className="note badnote">{t.error} (표시된 답변은 유지돼요)</div>}
+
+                    {t.hits.length > 0 && (
+                      <details className="sources" open={!t.weak}>
+                        <summary>{t.weak ? `검색된 자료 ${t.hits.length}개 (근거가 약해 접어 둠)` : `참고한 자료 ${t.hits.length}개`}</summary>
+                        <div className="srclist">
+                          {t.hits.map((h) => (
+                            <a key={h.chunk.id} className={`src ${c.ids.includes(h.chunk.id) ? 'cited' : ''}`} href={h.chunk.url} target="_blank" rel="noreferrer" title={h.chunk.text}>
+                              <span className="sid">{h.chunk.id}</span>
+                              <span className="ssec">{h.chunk.section}</span>
+                              <span className="smeta">{h.method === 'vector' ? '벡터' : 'BM25'} {h.score.toFixed(2)}</span>
+                              <span className="sbar"><i style={{ width: `${Math.max(4, Math.min(100, h.score * 100))}%` }} /></span>
+                              <span className="slink">원문 ↗</span>
+                            </a>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+
+                    {t.done && t.answer && (
+                      <div className="verify">
+                        <p className="vnote">문장이 자연스러운 것과 근거가 있는 것은 별개예요. 아래 세 가지를 따로 보세요.</p>
+                        <div className="vgrid">
+                          <div className="vcard">
+                            <h4>① 인용 검증 <small>기계 확인</small></h4>
+                            {c.ids.length === 0 ? (t.judge?.refusal ? <p className="tiny">거절 답변이라 인용이 필요 없어요</p> : <p className="mid">[ID] 인용이 없어요</p>)
+                              : c.unknown.length ? <p className="low">검색 결과에 없는 ID: {c.unknown.join(', ')}</p>
+                              : <p className="good">{c.ids.join(', ')} 모두 검색 결과에 있어요</p>}
+                          </div>
+                          <div className="vcard">
+                            <h4>② 자동 판정 <small>LLM</small></h4>
+                            {t.judge ? (
+                              <>
+                                <p className={`score ${tone(t.judge.score)}`}>{t.judge.score}<small>점</small></p>
+                                <p className="tiny">근거성 {t.judge.grounded ? '있음' : '없음'} · 거절 {t.judge.refusal ? '예' : '아니오'}</p>
+                              </>
+                            ) : <p className="mid">판정 없음</p>}
+                          </div>
+                          <div className="vcard">
+                            <h4>③ 사람 평가</h4>
+                            <div className="rate">
+                              <button className={`chipbtn ${t.thumb === 'up' ? 'on' : ''}`} onClick={() => rate(i, { thumb: 'up' })}>👍 도움 됨</button>
+                              <button className={`chipbtn ${t.thumb === 'down' ? 'on' : ''}`} onClick={() => rate(i, { thumb: 'down' })}>👎 아쉬움</button>
+                            </div>
+                            <div className="stars">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <button key={n} className={`star ${(t.stars ?? 0) >= n ? 'on' : ''}`} onClick={() => rate(i, { stars: n })} aria-label={`${n}점`}>★</button>
+                              ))}
+                            </div>
+                            {t.stars && t.judge && Math.abs(t.stars * 20 - t.judge.score) >= 30 && <p className="tiny low">자동 판정과 차이가 커요</p>}
+                          </div>
+                        </div>
+                        {t.judge && (
+                          <details className="jdetail">
+                            <summary>판정 평어 · 자세히</summary>
+                            <p>{t.judge.comment}</p>
+                            <pre>{JSON.stringify(t.judge, null, 2)}</pre>
+                            <div className="row">
+                              <button className="btn" onClick={() => copy(t.judge)}>판정 JSON 복사</button>
+                              <button className="btn" onClick={() => copy(t.judgeInput)}>입력 JSON 복사</button>
+                            </div>
+                          </details>
+                        )}
+                      </div>
+                    )}
+                    {t.judgeError && (
+                      <div className="note badnote">judgeError: {t.judgeError} <button className="btn" onClick={() => copy(t.judgeInput)}>입력 JSON 복사</button></div>
+                    )}
+                  </div>
                 </div>
-              )
-            })()}
-            {t.judgeError && (
-              <p className="bad">judgeError: {t.judgeError}
-                <button onClick={() => navigator.clipboard.writeText(JSON.stringify(t.judgeInput, null, 2))}>입력 JSON 복사</button></p>
-            )}
-          </article>
-        ))}
-      </section>
+              </div>
+            )
+          })}
+          <div ref={bottomRef} />
+        </section>
+      </main>
 
-      <p className="muted">
-        <button onClick={() => navigator.clipboard.writeText(JSON.stringify(JSON.parse(localStorage.getItem('feedback') ?? '{}'), null, 2))}>사람 피드백 JSON 복사</button>
-        {' '}피드백은 이 브라우저(localStorage)에만 저장됩니다.
-      </p>
-      <form className="ask" onSubmit={(e) => { e.preventDefault(); ask() }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="예: 네컷일기가 뭐야?" disabled={busy} />
-        {busy ? <button type="button" onClick={() => abortRef.current?.abort()}>중지</button> : <button type="submit">질문</button>}
-      </form>
-    </main>
+      <footer className="composer">
+        <form onSubmit={(e) => { e.preventDefault(); ask() }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="네컷일기에 대해 물어보세요 (예: 네컷일기가 뭐야?)" disabled={busy} aria-label="질문" />
+          {busy
+            ? <button type="button" className="send stop" onClick={() => abortRef.current?.abort()}>■ 중지</button>
+            : <button type="submit" className="send" disabled={!q.trim()}>보내기</button>}
+        </form>
+        <p className="tiny">
+          사람 피드백은 이 브라우저에만 저장돼요 ·{' '}
+          <button className="linkbtn" onClick={() => copy(JSON.parse(localStorage.getItem('feedback') ?? '{}'))}>피드백 JSON 복사</button>
+        </p>
+      </footer>
+    </div>
   )
 }
